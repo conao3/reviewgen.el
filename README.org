@@ -50,6 +50,8 @@ The draft includes the file path and line range. Paths are relative to the Git
 worktree root when available. To also quote the saved file's unified diff
 against =HEAD=, save the file and run =C-u M-x reviewgen=. This includes staged
 and unstaged changes to that file.
+If the file changed on disk while it was open, run =M-x revert-buffer= to reload
+it before requesting the diff.
 
 #+html: <img src="docs/assets/review-draft.png" alt="A review draft with invoice.py lines 2–3, a test request and the Git diff" width="836">
 

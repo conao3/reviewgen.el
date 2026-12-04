@@ -118,6 +118,8 @@ against HEAD.  Select comment text from `reviewgen-templates'."
                    (user-error "This file is outside a Git worktree"))
                  (when (buffer-modified-p)
                    (user-error "Save the file before quoting its Git diff"))
+                 (unless (verify-visited-file-modtime (current-buffer))
+                   (user-error "Reload the file from disk before quoting its Git diff"))
                  (reviewgen--git-diff root file)))
          (template (completing-read "Review template: " reviewgen-templates
                                     nil t nil nil (caar reviewgen-templates)))
