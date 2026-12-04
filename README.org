@@ -1,10 +1,6 @@
 #+title: reviewgen.el
 #+author: Naoya Yamashita
 
-#+html: <p align="center"><img src="docs/assets/banner.png" alt="reviewgen.el: Planned review comment generator for Emacs, with only a stub so far" width="880"></p>
-
-#+html: <p align="center"><strong>Planned review comment generator for Emacs, with only a stub so far</strong></p>
-
 #+html: <p align="center"><a href="https://github.com/conao3/reviewgen.el/actions/workflows/test.yml"><img src="https://github.com/conao3/reviewgen.el/actions/workflows/test.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://elispore.conao3.com/?q=repo:conao3/reviewgen.el"><img src="https://img.shields.io/static/v1?label=elispore&message=reviewgen.el&color=c96442" alt="Elispore"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/reviewgen.el" alt="License"></a> <a href="reviewgen.el"><img src="https://img.shields.io/badge/Emacs-25.1%2B-7F5AB6" alt="Emacs 25.1+"></a> <a href="https://github.com/conao3/reviewgen.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/reviewgen.el?style=flat" alt="GitHub stars"></a></p>
 
 #+html: <p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#license">License</a></p>
@@ -13,26 +9,26 @@
 
 * Overview
 
-reviewgen.el is an Emacs package that helps you generate review comments from prepared typical phrases. It streamlines the code review process by providing quick access to commonly used feedback templates.
+Draft Markdown code review comments from reusable templates in Emacs.
 
 * Requirements
 
 - Emacs 25.1 or later
+- Git for quoting diffs
 
 * Installation
 
-** Using leaf (recommended)
+** Using leaf (Emacs 29 or later)
 
 #+begin_src emacs-lisp
 (leaf reviewgen
-  :ensure t)
+  :vc (reviewgen :url "https://github.com/conao3/reviewgen.el"))
 #+end_src
 
-** Using use-package
+** Using package-vc (Emacs 29 or later)
 
 #+begin_src emacs-lisp
-(use-package reviewgen
-  :ensure t)
+(package-vc-install '(reviewgen :url "https://github.com/conao3/reviewgen.el"))
 #+end_src
 
 ** Manual Installation
@@ -46,53 +42,28 @@ Clone this repository and add it to your load path:
 
 * Usage
 
-After installation, you can use reviewgen to quickly insert review comments into your buffers. The package provides templates for common review scenarios.
+1. In a file buffer, select the text to quote or put point on the line to quote.
+2. Run =M-x reviewgen= and choose a template.
+3. Edit the Markdown in the new =*reviewgen*= buffer and copy it to your review.
+
+The draft includes the file path and line range. Paths are relative to the Git
+worktree root when available. To also quote the saved file's unified diff
+against =HEAD=, save the file and run =C-u M-x reviewgen=. This includes staged
+and unstaged changes to that file.
+
+#+html: <img src="docs/assets/review-draft.png" alt="A review draft with invoice.py lines 2–3, a test request and the Git diff" width="836">
+
+Sample Python file in the Modus Operandi theme.
 
 * Customization
 
-You can customize reviewgen through the customization interface:
-
-#+begin_src emacs-lisp
-M-x customize-group RET reviewgen RET
-#+end_src
+Use =M-x customize-option RET reviewgen-templates RET= to edit the template
+names and comment text.
 
 * Contributing
 
-Contributions are welcome. Please feel free to submit issues and pull requests.
-
-** Development Setup
-
-1. Install [[https://github.com/cask/cask][Cask]] for dependency management:
-
-   #+begin_src shell
-   # macOS
-   brew install cask
-
-   # Manual installation
-   git clone https://github.com/cask/cask ~/.cask
-   export PATH="$HOME/.cask/bin:$PATH"
-   #+end_src
-
-2. Clone the repository and install dependencies:
-
-   #+begin_src shell
-   git clone https://github.com/conao3/reviewgen.el
-   cd reviewgen.el
-   make
-   #+end_src
-
-** Running Tests
-
-#+begin_src shell
-make test
-#+end_src
-
-** Submitting Changes
-
-1. Create a feature branch from =master=
-2. Make your changes and add tests if applicable
-3. Run =make test= to ensure all tests pass
-4. Submit a pull request
+Run =make check= to byte-compile the package, check docstring style and run the
+ERT tests. The Git integration tests use a temporary worktree.
 
 * License
 

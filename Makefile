@@ -22,13 +22,13 @@ PACKAGE_NAME := reviewgen
 REPO_NAME    := reviewgen.el
 
 EMACS        ?= emacs
-ELS          := $(shell cask files)
+ELS          := $(PACKAGE_NAME).el
 
 GIT_HOOKS    := pre-commit
 
 ##################################################
 
-.PHONY: all git-hook help build test clean
+.PHONY: all git-hook help build lint test check clean
 
 all: git-hook help
 
@@ -44,30 +44,31 @@ help:
 	$(info   - make          # Install git-hook to your local .git folder)
 	$(info   - make build    # Compile Elisp files)
 	$(info   - make test     # Compile Elisp files and test $(PACKAGE_NAME))
+	$(info   - make check    # Run lint and tests)
 	$(info )
 	$(info Cleaning)
 	$(info ========)
 	$(info   - make clean    # Clean compiled files)
 	$(info )
-	$(info This Makefile required `cask`)
-	$(info See https://github.com/$(REPO_USER)/$(REPO_NAME)#contribution)
+	$(info See https://github.com/$(REPO_USER)/$(REPO_NAME)#contributing)
 	$(info )
 
 ##############################
 
-%.elc: %.el .cask
-	cask exec $(EMACS) -Q --batch -f batch-byte-compile $<
-
-.cask: Cask
-	cask install
-	touch $@
+%.elc: %.el
+	$(EMACS) -Q --batch --eval '(setq byte-compile-error-on-warn t)' -f batch-byte-compile $<
 
 ##############################
 
 build: $(ELS:%.el=%.elc)
 
+lint:
+	$(EMACS) -Q --batch -l checkdoc --eval "(advice-add 'warn :override #'error)" --eval '(checkdoc-file "$(ELS)")'
+
 test: build
-	cask exec buttercup -L .
+	$(EMACS) -Q --batch -L . -l tests/reviewgen-tests.el -f ert-run-tests-batch-and-exit
+
+check: lint test
 
 clean:
-	rm -rf $(ELS:%.el=%.elc) .cask
+	rm -f $(ELS:%.el=%.elc)
