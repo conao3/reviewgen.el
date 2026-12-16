@@ -30,6 +30,7 @@
 
 ;;; Code:
 
+(require 'cl-lib)
 (require 'subr-x)
 (require 'vc-git)
 
@@ -46,6 +47,29 @@
   "Pairs of template names and comment text."
   :type '(alist :key-type (string :tag "Name")
                 :value-type (string :tag "Comment")))
+
+(defcustom reviewgen-diff-scope 'head
+  "Changes to include when a review draft quotes a Git diff.
+The value `head' compares the saved file to HEAD, `staged' compares
+the index to HEAD, and `unstaged' compares the saved file to the index."
+  :type '(choice (const :tag "Staged and unstaged changes against HEAD" head)
+                 (const :tag "Staged changes only" staged)
+                 (const :tag "Unstaged changes only" unstaged)))
+
+(defun reviewgen--validate-templates ()
+  "Signal a user error if `reviewgen-templates' is not usable."
+  (unless reviewgen-templates
+    (user-error "Configure at least one review comment template"))
+  (unless (condition-case nil
+              (cl-list-length reviewgen-templates)
+            (wrong-type-argument nil))
+    (user-error "Review comment templates must be a list of pairs"))
+  (dolist (template reviewgen-templates)
+    (unless (and (consp template)
+                 (stringp (car template))
+                 (not (string-empty-p (car template)))
+                 (stringp (cdr template)))
+      (user-error "Each review template needs a non-empty name and string comment text"))))
 
 (defun reviewgen--backticks (text minimum)
   "Return a fence longer than any backtick run in TEXT and at least MINIMUM."
@@ -66,35 +90,56 @@
             fence "\n")))
 
 (defun reviewgen--git-diff (root file)
-  "Return the Git diff against HEAD in ROOT for relative FILE."
-  (with-temp-buffer
-    (let* ((default-directory root)
-           (status
-            (condition-case nil
-                (process-file "git" nil '(t t) nil "--literal-pathspecs"
-                              "diff" "--no-color" "--no-ext-diff"
-                              "--no-textconv" "HEAD" "--" file)
-              (file-missing (user-error "Git is unavailable")))))
-      (unless (equal status 0)
-        (user-error "Git diff failed: %s" (string-trim (buffer-string))))
-      (when (= (point-min) (point-max))
-        (user-error "No saved Git diff against HEAD for this file"))
-      (buffer-string))))
+  "Return the Git diff in ROOT for relative FILE.
+Use `reviewgen-diff-scope' to choose the changes to include."
+  (let* ((args (pcase reviewgen-diff-scope
+                 ('head '("HEAD"))
+                 ('staged '("--cached"))
+                 ('unstaged nil)
+                 (_ (user-error "Unknown Git diff scope: %S"
+                                reviewgen-diff-scope))))
+         (stderr (make-temp-file "reviewgen-git-")))
+    (unwind-protect
+        (with-temp-buffer
+          (let* ((default-directory root)
+                 (status
+                  (condition-case nil
+                      (apply #'process-file "git" nil (list t stderr) nil
+                             "--literal-pathspecs" "diff" "--no-color"
+                             "--no-ext-diff" "--no-textconv"
+                             (append args (list "--" file)))
+                    (file-missing (user-error "Git is unavailable")))))
+            (unless (equal status 0)
+              (let ((diagnostic
+                     (with-temp-buffer
+                       (insert-file-contents stderr)
+                       (string-trim (buffer-string)))))
+                (user-error "Git diff failed: %s"
+                            (if (string-empty-p diagnostic)
+                                (format "process status %s" status)
+                              diagnostic))))
+            (when (= (point-min) (point-max))
+              (user-error "No %s for this file"
+                          (pcase reviewgen-diff-scope
+                            ('staged "staged Git diff")
+                            ('unstaged "unstaged Git diff")
+                            (_ "saved Git diff against HEAD"))))
+            (buffer-string)))
+      (delete-file stderr))))
 
 ;;;###autoload
 (defun reviewgen (start end &optional include-diff)
   "Draft a review comment quoting the region between START and END.
 Interactively, quote the active region or the current line.  With a
 prefix argument INCLUDE-DIFF, also quote the saved file's Git diff
-against HEAD.  Select comment text from `reviewgen-templates'."
+using `reviewgen-diff-scope'.  Select text from `reviewgen-templates'."
   (interactive
    (if (use-region-p)
        (list (region-beginning) (region-end) current-prefix-arg)
      (list (line-beginning-position) (line-end-position) current-prefix-arg)))
   (unless buffer-file-name
     (user-error "Review comments require a file buffer"))
-  (unless reviewgen-templates
-    (user-error "Configure at least one review comment template"))
+  (reviewgen--validate-templates)
   (let* ((first-pos (min start end))
          (last-pos (max start end))
          (root (vc-git-root buffer-file-name))
@@ -123,17 +168,19 @@ against HEAD.  Select comment text from `reviewgen-templates'."
                  (reviewgen--git-diff root file)))
          (template (completing-read "Review template: " reviewgen-templates
                                     nil t nil nil (caar reviewgen-templates)))
-         (draft (generate-new-buffer "*reviewgen*")))
-    (with-current-buffer draft
-      (text-mode)
-      (insert "File: " fence " " location " " fence "\n\n"
-              (cdr (assoc template reviewgen-templates)))
-      (let ((comment-end (point)))
-        (insert "\n\n" (reviewgen--code-block excerpt))
-        (when diff
-          (insert "\n" (reviewgen--code-block diff "diff")))
-        (goto-char comment-end)))
-    (pop-to-buffer draft)))
+         (comment (assoc template reviewgen-templates)))
+    (unless comment
+      (user-error "Unknown review template: %S" template))
+    (let ((draft (generate-new-buffer "*reviewgen*")))
+      (with-current-buffer draft
+        (text-mode)
+        (insert "File: " fence " " location " " fence "\n\n" (cdr comment))
+        (let ((comment-end (point)))
+          (insert "\n\n" (reviewgen--code-block excerpt))
+          (when diff
+            (insert "\n" (reviewgen--code-block diff "diff")))
+          (goto-char comment-end)))
+      (pop-to-buffer draft))))
 
 (provide 'reviewgen)
 
