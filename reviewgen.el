@@ -92,12 +92,13 @@ the index to HEAD, and `unstaged' compares the saved file to the index."
 (defun reviewgen--git-diff (root file)
   "Return the Git diff in ROOT for relative FILE.
 Use `reviewgen-diff-scope' to choose the changes to include."
-  (let* ((args (pcase reviewgen-diff-scope
+  (let* ((scope reviewgen-diff-scope)
+         (args (pcase scope
                  ('head '("HEAD"))
                  ('staged '("--cached"))
                  ('unstaged nil)
                  (_ (user-error "Unknown Git diff scope: %S"
-                                reviewgen-diff-scope))))
+                                scope))))
          (stderr (make-temp-file "reviewgen-git-")))
     (unwind-protect
         (with-temp-buffer
@@ -120,7 +121,7 @@ Use `reviewgen-diff-scope' to choose the changes to include."
                               diagnostic))))
             (when (= (point-min) (point-max))
               (user-error "No %s for this file"
-                          (pcase reviewgen-diff-scope
+                          (pcase scope
                             ('staged "staged Git diff")
                             ('unstaged "unstaged Git diff")
                             (_ "saved Git diff against HEAD"))))

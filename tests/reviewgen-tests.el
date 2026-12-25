@@ -214,6 +214,16 @@
               (should (string-match-p "^[+]initial content$" (buffer-string)))))
         (mapc #'kill-buffer (delq nil (list draft source)))))))
 
+(ert-deftest reviewgen-empty-diff-uses-buffer-local-scope ()
+  (reviewgen-tests--with-repo root
+    (write-region "initial content\n" nil "new.txt")
+    (reviewgen-tests--git "add" "--" "new.txt")
+    (with-temp-buffer
+      (setq-local reviewgen-diff-scope 'unstaged)
+      (should (equal (cadr (should-error (reviewgen--git-diff root "new.txt")
+                                         :type 'user-error))
+                     "No unstaged Git diff for this file")))))
+
 (ert-deftest reviewgen-keeps-git-diagnostics-out-of-patches ()
   (let ((reviewgen-diff-scope 'head))
     (dolist (case '(("patch\n" "warning\n" 0 nil)
