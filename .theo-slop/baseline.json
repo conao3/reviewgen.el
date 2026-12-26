@@ -1,0 +1,49 @@
+{
+  "base": "84d4322473008d018f84b91a234e049b3302f240",
+  "environment": "Codex Cloud Debian 13 amd64, Emacs 30.1, Git 2.56.1",
+  "command": "make check",
+  "method": "After one warmup, alternate serial and parallel checks. Run make clean outside each timed interval. Wall time includes lint, compilation and ERT.",
+  "wall_ms": [
+    1831.90339,
+    1435.138585,
+    1690.522399,
+    1456.486883,
+    957.56179,
+    1531.898517,
+    1183.372055,
+    1172.546554,
+    1372.963505,
+    1406.660371
+  ],
+  "median_ms": 1420.8994779999998,
+  "parallel_command": "make -j2 check",
+  "parallel_wall_ms": [
+    1205.627225,
+    1572.269553,
+    1487.807782,
+    1036.283822,
+    938.547669,
+    1032.829352,
+    1179.4519,
+    859.802519,
+    974.901894,
+    1258.478121
+  ],
+  "parallel_median_ms": 1107.8678610000002,
+  "runs_per_command": 10,
+  "tests_per_run": 9,
+  "unexpected": 0,
+  "flaky_tests_observed": [],
+  "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "stage": 1,
+  "scope": ["reviewgen.el", "tests/reviewgen-tests.el", "Makefile", "git-hooks/pre-commit"],
+  "findings": [
+    {
+      "id": "T1",
+      "location": "tests/reviewgen-tests.el:94-135",
+      "categories": ["duplicated fixture", "test isolation bug"],
+      "evidence": "The literal-path fixture inherits GIT_INDEX_FILE. With a missing index parent, only this test fails at git add.",
+      "recommendation": "Use reviewgen-tests--with-repo at lines 146-162 and keep the literal path assertions."
+    },
+    {
+      "id": "T2",
+      "location": "tests/reviewgen-tests.el:114-117",
+      "categories": ["weak assertion"],
+      "evidence": "All nine tests pass without the modified-buffer guard because the saved file still matches HEAD and an empty diff also signals user-error.",
+      "recommendation": "Check the save-first diagnostic or leave a nonempty saved diff before editing the buffer again."
+    }
+  ],
+  "no_findings": ["unfailable whole tests", "redundant wrappers", "comments repeating code", "dead legacy paths", "fixed sleeps", "confirmed production bugs"]
+}

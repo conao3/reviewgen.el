@@ -1,0 +1,8 @@
+Feature and customization group: reviewgen
+Autoloaded interactive command: (reviewgen start end &optional include-diff)
+  Active region or current line. Prefix argument includes Git diff.
+Option: reviewgen-templates (alist of string names to string comments)
+  Default: (("Clarify intent" . "Could you explain why this change is needed?")
+            ("Add a test" . "Could you add a test for this case?")
+            ("Extract a helper" . "Could you extract this logic into a helper?"))
+Option: reviewgen-diff-scope (choice head staged unstaged), default head
