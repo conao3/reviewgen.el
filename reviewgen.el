@@ -74,9 +74,11 @@ the index to HEAD, and `unstaged' compares the saved file to the index."
 (defun reviewgen--backticks (text minimum)
   "Return a fence longer than any backtick run in TEXT and at least MINIMUM."
   (save-match-data
-    (let ((fence-length minimum)
+    ;; Shorter runs cannot lengthen the fence, so skip them.
+    (let ((pattern (concat (make-string minimum ?`) "+"))
+          (fence-length minimum)
           (offset 0))
-      (while (string-match "`+" text offset)
+      (while (string-match pattern text offset)
         (setq offset (match-end 0)
               fence-length
               (max fence-length (1+ (- offset (match-beginning 0))))))
