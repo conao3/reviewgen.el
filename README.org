@@ -1,87 +1,63 @@
 #+title: reviewgen.el
-#+author: Naoya Yamashita
+#+author: conao3
 
 #+html: <p align="center"><a href="https://github.com/conao3/reviewgen.el/actions/workflows/test.yml"><img src="https://github.com/conao3/reviewgen.el/actions/workflows/test.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://elispore.conao3.com/?q=repo:conao3/reviewgen.el"><img src="https://img.shields.io/static/v1?label=elispore&message=reviewgen.el&color=c96442" alt="Elispore"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/reviewgen.el" alt="License"></a> <a href="reviewgen.el"><img src="https://img.shields.io/badge/Emacs-25.1%2B-7F5AB6" alt="Emacs 25.1+"></a> <a href="https://github.com/conao3/reviewgen.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/reviewgen.el?style=flat" alt="GitHub stars"></a></p>
 
-#+html: <p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#license">License</a></p>
+#+html: <p align="center"><a href="#quick-start">Quick Start</a> | <a href="#example">Example</a> | <a href="#options">Options</a> | <a href="#license">License</a></p>
 
 #+html: <h1>reviewgen.el</h1>
 
-* Overview
+Writing code review comments from Emacs usually means copying relative paths, line ranges, fenced code blocks, and Git diffs by hand. =reviewgen.el= drafts a ready-to-paste Markdown review comment in a new =*reviewgen*= buffer from the active region or current line.
 
-Draft Markdown code review comments from reusable templates in Emacs.
+#+html: <p align="center"><img src="docs/assets/review-draft.png" alt="reviewgen.el showing a Markdown review draft for invoice.py lines 2 to 3 with a test request and Git diff in Modus Operandi" width="880"></p>
 
-* Requirements
+* Quick Start
 
-- Emacs 25.1 or later
-- Git for quoting diffs
+Requires Emacs 25.1+ (and Git when attaching diffs).
 
-* Installation
+On Emacs 29+:
 
-** Using leaf (Emacs 29 or later)
+#+begin_src emacs-lisp
+(package-vc-install "https://github.com/conao3/reviewgen.el")
+#+end_src
+
+With =leaf=:
 
 #+begin_src emacs-lisp
 (leaf reviewgen
-  :vc (reviewgen :url "https://github.com/conao3/reviewgen.el"))
+  :vc (:url "https://github.com/conao3/reviewgen.el")
+  :require t)
 #+end_src
 
-** Using package-vc (Emacs 29 or later)
-
-#+begin_src emacs-lisp
-(package-vc-install '(reviewgen :url "https://github.com/conao3/reviewgen.el"))
-#+end_src
-
-** Manual Installation
-
-Clone this repository and add it to your load path:
+Or load from a local checkout:
 
 #+begin_src emacs-lisp
 (add-to-list 'load-path "/path/to/reviewgen.el")
 (require 'reviewgen)
 #+end_src
 
-* Usage
+* Example
 
-1. In a file buffer, select the text to quote or put point on the line to quote.
-2. Run =M-x reviewgen= and choose a template.
-3. Edit the Markdown in the new =*reviewgen*= buffer and copy it to your review.
+Select a region (or place point on a single line) and run =M-x reviewgen= to open =*reviewgen*= in =text-mode=. Pass a prefix argument (=C-u M-x reviewgen=) to append the saved file's Git diff.
 
-The draft includes the file path and line range. Paths are relative to the Git
-worktree root when available. To also quote the saved file's unified diff
-against =HEAD=, save the file and run =C-u M-x reviewgen=. This includes staged
-and unstaged changes to that file.
-If the file changed on disk while it was open, run =M-x revert-buffer= to reload
-it before requesting the diff. Git does not include untracked files.
+#+begin_src markdown
+File: `invoice.py:2-3`
 
-#+html: <img src="docs/assets/review-draft.png" alt="A review draft with invoice.py lines 2–3, a test request and the Git diff" width="836">
+Please add a unit test covering this branch.
 
-Sample Python file in the Modus Operandi theme.
+```python
+if total < 0:
+    raise ValueError("negative total")
+```
+#+end_src
 
-* Customization
+* Options
 
-Use =M-x customize-option RET reviewgen-templates RET= to edit the template
-names and comment text.
+- =reviewgen-templates=: Prompt templates offered when generating a review comment.
+- =reviewgen-diff-scope=: Controls which Git diff =C-u M-x reviewgen= includes: =head= (default, diff against =HEAD=), =staged= (=--cached=), or =unstaged= (index to working file).
 
-Use =M-x customize-option RET reviewgen-diff-scope RET= to choose what
-=C-u M-x reviewgen= includes:
-
-- =head= (default): changes from =HEAD= to the saved file.
-- =staged=: changes from =HEAD= to the Git index. In a new repository with no
-  commits, this includes staged additions.
-- =unstaged=: changes from the index to the saved file.
-
-The excerpt and its line numbers always come from the current buffer, even
-when the diff shows only staged changes.
-
-* Contributing
-
-Run =make check= to byte-compile the package, check docstring style and run the
-ERT tests. The Git integration tests use a temporary worktree.
+Paths are resolved relative to =vc-git-root= when inside a Git repository, falling back to the remote localname or absolute path. Code fences automatically use more backticks than any backtick run in the excerpt (minimum 3). Diff mode verifies the file is inside a Git worktree, saved, and matches disk modification time, signaling an error when no diff exists.
 
 * License
 
-This project is licensed under the GNU General Public License v3.0. See the [[https://github.com/conao3/reviewgen.el/blob/master/LICENSE][LICENSE]] file for details.
-
-* Author
-
-Naoya Yamashita ([[https://github.com/conao3][conao3]])
+Licensed under the GNU General Public License v3.0. See [[file:LICENSE][LICENSE]].
